@@ -1,200 +1,106 @@
-# Telegram Bot for wg-easy Management
+# Telegram Bot for wg-easy · 2.0
 
-A simple and convenient Telegram bot for managing clients on multiple **wg-easy** servers.
-
-[English](#english) | [Русский (Russian)](#russian)
-
----
-
-<a name="english"></a>
+[English](#english) · [Русский](#russian) · [MIT](LICENSE) · [Changes](CHANGELOG.md)
 
 ## English
 
-A simple and convenient Telegram bot for managing clients on multiple **wg-easy** servers.
+Manage clients on multiple wg-easy panels in a private Telegram chat. Select a server with
+`/start`, switch language with `/language` or `/lang` and abandon an action with `/cancel`.
+The first interaction uses Russian for Russian Telegram locales and English otherwise.
+Each admin's choice persists across restarts. Selecting a language cancels pending input.
 
-The bot allows an administrator to perform basic client operations directly from Telegram without accessing the web interface.
+- Create clients and retrieve a protected configuration file or locally generated QR.
+- List panel clients five at a time with server RX/TX counters, enable or disable a client.
+- Confirm deletion on the selected server. Client names must be unique on each server.
+- Store a local date for 1, 6, 12 months or a custom day (DD.MM.YYYY).
+  Extending an expired date starts from today. Dates never revoke or renew panel access.
+  Optional reminders run hourly for admins who started the bot, 3 days before, 1 day before
+  and on the day itself. Dates use the bot's local timezone (UTC in the container).
 
-### 🖼️ Screenshots
+### Quick start
 
-| Server Selection | Main Menu | Client List | Download config |
-| :---: | :---: | :---: | :---: |
-| ![Server Selection](screenshots/01-server-selection.png) | ![Main Menu](screenshots/02-main-menu.png) | ![Client List](screenshots/03-client-list.png) | ![Download config](screenshots/04-config.png) |
+Use Python 3.12. Copy .env.example to .env and configure it before launching.
+Keep credentials private. Every ID in ALLOWED_USERS gets full control of all configured
+servers. Use HTTPS with a trusted certificate. VPN profiles contain private keys.
+Only use this bot if Telegram cloud delivery of those profiles is acceptable.
 
-### ✨ Features
-
--   **Multi-Server Support**: Switch between servers with a single command.
--   **Full Client Management**:
-    -   ➕ Create new clients with a specified expiration term (1, 6, 12 months) or a specific date.
-    -   🗑️ Delete clients from the server and the local database.
-    -   👥 View a complete list of clients with their statuses (enabled/disabled on the server) and expiration dates.
-    -   🟢/🔴 Enable and disable clients on the server.
--   **Configuration Retrieval**:
-    -   📄 Download the `.conf` file.
-    -   🇶 Get a QR code for quick setup on mobile devices.
--   **Expiration Management**:
-    -   ⏳ Extend the subscription for an existing client.
-    -   The bot stores expiration dates in a local SQLite database.
--   **Security**: Access to the bot is restricted to a list of allowed Telegram User IDs.
-
-### 🚀 Installation and Setup
-
-#### 1. Clone the Repository
-
-```bash
+```sh
 git clone https://github.com/yamateh2014/tgbot-for-wireguard.git
 cd tgbot-for-wireguard
-```
-
-#### 2. Create a Virtual Environment and Install Dependencies
-
-It is recommended to use a virtual environment to isolate the project.
-
-```bash
-# Create a virtual environment
-python3 -m venv venv
-
-# Activate (Linux/macOS)
-source venv/bin/activate
-
-# Activate (Windows)
-.\venv\Scripts\activate
-
-# Install all required libraries
-pip install -r requirements.txt
-```
-
-#### 3. Configure the Bot
-
-All settings are stored in the `.env` file. Create it from the template:
-
-```bash
-# Linux/macOS
 cp .env.example .env
-
-# Windows
-copy .env.example .env
+chmod 600 .env
+# Edit .env before startup
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest -v
+.venv/bin/python bot.py
 ```
 
-Now, open the `.env` file in a text editor and fill it with your data:
+For Docker Compose, prepare a writable ./db directory for container UID 10001, then run
+`docker compose up -d --build` instead of starting Python locally. Run one instance per token.
 
--   `TELEGRAM_TOKEN`: Your bot's token. You can get it from [@BotFather](https://t.me/BotFather).
--   `SESSION_PASSWORD`: The password for the wg-easy web interface.
--   `ALLOWED_USERS`: Your Telegram User ID (and other administrators' IDs), separated by commas. You can find your ID by messaging [@userinfobot](https://t.me/userinfobot).
--   `DB_DIR`: The directory where the database files for each server will be stored (defaults to `db`).
--   `SERVERx_KEY`, `SERVERx_NAME`, `SERVERx_URL`: For each server, specify its system key, display name, and API URL.
+| Setting | Meaning |
+| --- | --- |
+| TELEGRAM_TOKEN | Bot token from @BotFather |
+| ALLOWED_USERS | Comma-separated numeric Telegram IDs |
+| DB_DIR | Local SQLite folder, default db. Compose mounts ./db as /app/db |
+| SERVER1_KEY | Stable unique database key, 1–32 ASCII letters, digits, hyphens or underscores |
+| SERVER1_NAME, SERVER1_URL | Display name and panel base URL without /api |
+| SERVER1_VERSION | 14 (default) for legacy session login, 15 for the v15.5.0 Basic API |
+| SERVER1_USERNAME | Required in v15 mode. Basic auth cannot use a TOTP-enabled account |
+| SERVER1_PASSWORD | Server-specific password, defaults to SESSION_PASSWORD |
+| REMINDERS | 1 enables local date reminders, default 0 |
 
-#### 4. Run the Bot
+Repeat SERVER1 settings with SERVER2, SERVER3 etc. See [wg-easy API](https://wg-easy.github.io/wg-easy/latest/advanced/api/).
+The upstream API is unstable. Test on a staging panel before production.
 
-After completing the setup, simply run the main script:
+### Upgrade
 
-```bash
-python3 bot.py
-```
+Stop the old process and back up .env and the complete database directory.
+Keep existing keys and paths. Reinstall dependencies, then run /start to refresh the keyboard.
+Cairo is no longer needed. If a request fails, check the panel before retrying.
 
-The bot will start and be ready to use. Send the `/start` command to it in Telegram.
+<a id="russian"></a>
 
----
+## Русский
 
-### ⚠️ Important
+Бот управляет клиентами нескольких серверов wg-easy в личном чате.
+Команда `/start` открывает выбор сервера, `/language` или `/lang` переключает язык,
+`/cancel` отменяет действие. При первом запуске бот использует русский для русской
+локали Telegram, в остальных случаях английский. Выбор сохраняется отдельно для
+каждого администратора. Переключение языка отменяет текущий ввод.
 
--   For the QR code functionality (`cairosvg`) to work, you might need to install **additional system libraries**. On Debian/Ubuntu, you can do this with the following command:
-    ```bash
-    sudo apt-get update && sudo apt-get install -y libcairo2-dev
-    ```
+- Создание клиентов, выдача конфигурации и локальная генерация QR-кода.
+- Список из панели по пять записей на страницу, счётчики RX/TX со стороны сервера.
+- Включение, отключение и удаление с подтверждением. Имена в пределах сервера должны быть уникальными.
+- Локальная дата на 1, 6, 12 месяцев или до выбранного дня (ДД.ММ.ГГГГ).
+  Если срок истёк, продление считается с сегодняшнего дня.
+  Даты в SQLite не меняют доступ на сервере. Напоминания проверяются раз в час
+  и приходят за 3 дня, за день и в саму дату по часовому поясу процесса (в контейнере UTC).
 
+### Установка и обновление
 
-<a name="russian"></a>
+Выполните команды из раздела Quick start с Python 3.12. В файле .env укажите токен
+от @BotFather, числовые ID администраторов через запятую и параметры панели.
+Все администраторы получают полный доступ ко всем указанным серверам.
+Используйте HTTPS с доверенным сертификатом. Конфигурации и QR содержат закрытые ключи
+и передаются через облако Telegram. Учитывайте это при выборе способа управления.
 
-## Русский (Russian)
+Для каждого сервера задайте постоянный ключ SERVER1_KEY, имя SERVER1_NAME, адрес
+SERVER1_URL без /api и пароль SERVER1_PASSWORD или общий SESSION_PASSWORD.
+Для следующего сервера замените 1 на 2. По умолчанию используется API v14.
+Для v15.5.0 укажите SERVER1_VERSION=15 и SERVER1_USERNAME. Basic Auth несовместим
+с учётными записями с TOTP. Проверьте совместимость на тестовой панели.
+REMINDERS=1 включает уведомления для администраторов, которые уже запускали бота.
 
-Простой и удобный Telegram-бот для управления клиентами на нескольких серверах **wg-easy**.
+Для Docker Compose обеспечьте UID 10001 доступ на запись в ./db и запустите
+`docker compose up -d --build`. Не запускайте две копии с одним токеном.
+Перед обновлением остановите бота и сохраните резервную копию .env и каталога баз.
+Сохраните прежние ключи серверов и пути к базам. Обновите зависимости и нажмите /start.
+После ошибки запроса проверьте состояние в панели перед повтором действия.
 
-Бот позволяет администратору выполнять основные операции с клиентами прямо из Telegram, не заходя в веб-панель.
+### Legacy screenshots · Предыдущая версия
 
-### 🖼️ Скриншоты
-
-| Выбор сервера | Главное меню | Список клиентов | Скачать конфиг |
-| :---: | :---: | :---: | :---: |
-| ![Выбор сервера](screenshots/01-server-selection.png) | ![Главное меню](screenshots/02-main-menu.png) | ![Список клиентов](screenshots/03-client-list.png) | ![Скачать конфиг](screenshots/04-config.png) |
-
-
-### ✨ Возможности
-
--   **Поддержка нескольких серверов**: переключайтесь между серверами одной командой.
--   **Полное управление клиентами**:
-    -   ➕ Создание новых клиентов с заданным сроком действия (1, 6, 12 месяцев) или с указанием точной даты.
-    -   🗑️ Удаление клиентов с сервера и из локальной базы данных.
-    -   👥 Просмотр полного списка клиентов с их статусами (включен/выключен на сервере) и датами окончания срока.
-    -   🟢/🔴 Включение и выключение клиентов на сервере.
--   **Получение конфигурации**:
-    -   📄 Скачивание файла `.conf`.
-    -   🇶 Получение QR-кода для быстрой настройки на мобильных устройствах.
--   **Управление сроком действия**:
-    -   ⏳ Продление срока действия существующего клиента.
-    -   Бот хранит сроки действия в локальной базе данных SQLite.
--   **Безопасность**: доступ к боту ограничен списком разрешенных Telegram User ID.
-
-### 🚀 Установка и запуск
-
-#### 1. Клонирование репозитория
-
-```bash
-git clone https://github.com/yamateh2014/tgbot-for-wireguard.git
-cd tgbot-for-wireguard
-```
-
-#### 2. Создание виртуального окружения и установка зависимостей
-
-Рекомендуется использовать виртуальное окружение для изоляции проекта.
-
-```bash
-# Создание виртуального окружения
-python3 -m venv venv
-
-# Активация (Linux/macOS)
-source venv/bin/activate
-
-# Активация (Windows)
-.\venv\Scripts\activate
-
-# Установка всех необходимых библиотек
-pip install -r requirements.txt
-```
-
-#### 3. Настройка конфигурации
-
-Все настройки хранятся в файле `.env`. Создайте его из шаблона:
-
-```bash
-# Linux/macOS
-cp .env.example .env
-
-# Windows
-copy .env.example .env
-```
-
-Теперь откройте файл `.env` в текстовом редакторе и заполните его своими данными:
-
--   `TELEGRAM_TOKEN`: Токен вашего бота. Получить можно у [@BotFather](https://t.me/BotFather).
--   `SESSION_PASSWORD`: Пароль от веб-интерфейса wg-easy.
--   `ALLOWED_USERS`: Ваш Telegram User ID (и ID других администраторов) через запятую. Свой ID можно узнать у [@userinfobot](https://t.me/userinfobot).
--   `DB_DIR`: Папка, где будут храниться файлы баз данных для каждого сервера (по умолчанию `db`).
--   `SERVERx_KEY`, `SERVERx_NAME`, `SERVERx_URL`: Для каждого сервера укажите его системный ключ, отображаемое имя и URL-адрес API.
-
-#### 4. Запуск бота
-
-После завершения настройки просто запустите основной файл:
-
-```bash
-python3 bot.py
-```
-
-Бот будет запущен и готов к работе. Отправьте ему команду `/start` в Telegram.
-
-
-### ⚠️ Важно
-
--   Для работы функций, связанных с QR-кодами (`cairosvg`), может потребоваться установка **дополнительных системных библиотек**. В Debian/Ubuntu это можно сделать следующей командой:
-    ```bash
-    sudo apt-get update && sudo apt-get install -y libcairo2-dev
-    ```
+| Server · Сервер | Menu · Меню | Clients · Клиенты | Config · Конфигурация |
+| --- | --- | --- | --- |
+| ![Server](screenshots/01-server-selection.png) | ![Menu](screenshots/02-main-menu.png) | ![Clients](screenshots/03-client-list.png) | ![Config](screenshots/04-config.png) |

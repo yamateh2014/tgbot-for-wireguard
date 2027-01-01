@@ -1,17 +1,4 @@
-# Файл зависимостей для Telegram WireGuard Manager Bot
-
-# Основная библиотека для создания Telegram-ботов
-python-telegram-bot
-
-# Для выполнения HTTP-запросов к API серверов WireGuard
-requests
-
-# Для конвертации SVG QR-кодов в формат PNG
-cairosvg
-
-# Для загрузки переменных окружения из .env файла
-python-dotenv
-
-# Для удобной работы с датами (используется для продления подписки)
-# <<< НЕОБХОДИМА для bot.py и database.py >>>
-python-dateutil
+python-telegram-bot==22.5
+httpx==0.28.1
+python-dotenv==1.2.1
+segno==1.6.6
